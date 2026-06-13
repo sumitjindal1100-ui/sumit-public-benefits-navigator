@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Public Benefits Navigator</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #ffffff; --ink: #1a1d24; --muted: #5b6472;
+      --line: #e3e6eb; --accent: #1d6f5a; --accent-weak: #e3f3ee;
+      --warn: #8a5a00; --warn-weak: #fbf0d9; --bad: #7a2e2e; --bad-weak: #f7e7e7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.55;
+    }
+    header { background: var(--accent); color: #fff; padding: 28px 20px; }
+    header .wrap { max-width: 760px; margin: 0 auto; }
+    header h1 { margin: 0 0 4px; font-size: 22px; }
+    header p { margin: 0; opacity: .92; font-size: 15px; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; font-size: 15px; border: 1px solid var(--line);
+      border-radius: 8px; font-family: inherit; background: #fff; color: var(--ink);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 140px; }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 10px; }
+    .checks label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-size: 14px; }
+    .checks input { width: auto; }
+    button {
+      background: var(--accent); color: #fff; border: 0; padding: 11px 18px;
+      font-size: 15px; border-radius: 8px; cursor: pointer; margin-top: 16px; font-weight: 600;
+    }
+    button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+      background: #fff; cursor: pointer; font-size: 14px; }
+    .tab.active { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .hidden { display: none; }
+    .summary { white-space: pre-wrap; background: var(--accent-weak); border: 1px solid #cfe7df;
+      border-radius: 10px; padding: 16px; font-size: 15px; }
+    .result { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 12px; }
+    .result h3 { margin: 0 0 4px; font-size: 15px; }
+    .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px;
+      border-radius: 999px; margin-bottom: 8px; }
+    .pill.eligible, .pill.likely { background: var(--accent-weak); color: var(--accent); }
+    .pill.maybe { background: var(--warn-weak); color: var(--warn); }
+    .pill.ineligible { background: var(--bad-weak); color: var(--bad); }
+    .result p { margin: 4px 0; font-size: 14px; }
+    .result .step { color: var(--accent); }
+    .assume { color: var(--muted); font-size: 13px; font-style: italic; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .disclaimer { font-size: 12px; color: var(--muted); margin-top: 22px; text-align: center; }
+    .status { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Public Benefits Navigator</h1>
+      <p>A quick screen for programs you may qualify for — SNAP, Medicaid, WIC, CHIP, LIHEAP, and the EITC.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" data-mode="form">Fill out a form</div>
+        <div class="tab" data-mode="text">Describe in your own words</div>
+      </div>
+
+      <!-- Structured form -->
+      <div id="form-mode">
+        <div class="row">
+          <div>
+            <label>People in your household</label>
+            <input type="number" id="household_size" min="1" value="1" />
+          </div>
+          <div>
+            <label>Total monthly income (before taxes)</label>
+            <input type="number" id="monthly_income" min="0" value="0" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Children under 5</label>
+            <input type="number" id="num_children_under_5" min="0" value="0" />
+          </div>
+          <div>
+            <label>Children under 19</label>
+            <input type="number" id="num_children_under_19" min="0" value="0" />
+          </div>
+          <div>
+            <label>Region</label>
+            <select id="region">
+              <option value="contiguous">Lower 48 + DC</option>
+              <option value="AK">Alaska</option>
+              <option value="HI">Hawaii</option>
+            </select>
+          </div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="is_pregnant" /> Someone is pregnant</label>
+          <label><input type="checkbox" id="has_member_over_60" /> A member is 60+</label>
+          <label><input type="checkbox" id="has_member_with_disability" /> A member has a disability</label>
+          <label><input type="checkbox" id="heating_cost_burden" /> We pay for heating/cooling</label>
+        </div>
+        <button id="screen-btn">Check eligibility</button>
+      </div>
+
+      <!-- Free text -->
+      <div id="text-mode" class="hidden">
+        <label>Tell us about your situation in a sentence or two</label>
+        <textarea id="description" placeholder="e.g. I'm a single mom with two kids, 3 and 7. I work part-time and make about $1,500 a month."></textarea>
+        <button id="screen-text-btn">Check eligibility</button>
+        <p class="status" id="claude-status"></p>
+      </div>
+    </div>
+
+    <div id="output"></div>
+
+    <p class="disclaimer">
+      This tool gives an estimate to point you in the right direction. The agency
+      that runs each program makes the final decision. Figures use 2024 federal
+      guidelines and may differ in your state.
+    </p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // Resolve the API origin. When the page is served by the app (http/https),
+    // same-origin relative URLs work. When it's opened directly as a file or in
+    // a preview pane (file:// or about:srcdoc), relative URLs can't be parsed —
+    // so fall back to the local dev server.
+    const servedOverHttp =
+      (location.protocol === "http:" || location.protocol === "https:") && location.host;
+    const API_BASE = servedOverHttp ? "" : "http://127.0.0.1:8000";
+
+    // Tab switching
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        const mode = t.dataset.mode;
+        $("form-mode").classList.toggle("hidden", mode !== "form");
+        $("text-mode").classList.toggle("hidden", mode !== "text");
+      });
+    });
+
+    // Show whether Claude is wired up (affects free-text mode)
+    fetch(API_BASE + "/api/health").then((r) => r.json()).then((h) => {
+      $("claude-status").textContent = h.claude_enabled
+        ? "Claude is connected — your description will be read and understood."
+        : "Note: Claude is not connected, so free-text mode will ask you for the key facts. The form works fully offline.";
+    }).catch(() => {
+      $("claude-status").textContent =
+        "Can't reach the server. Start it with `.\\run.ps1` (or uvicorn) and open http://127.0.0.1:8000.";
+    });
+
+    function pillClass(c) { return c; }
+
+    function render(data) {
+      const out = $("output");
+      if (data.needs_clarification) {
+        out.innerHTML = `<div class="card"><h2>One quick question</h2><p>${data.question}</p></div>`;
+        return;
+      }
+      let html = "";
+      if (data.summary) {
+        html += `<div class="card"><h2>What this means for you</h2><div class="summary">${data.summary}</div></div>`;
+      }
+      html += `<div class="card"><h2>Program-by-program</h2>`;
+      html += `<p class="note">Your income is about ${data.pct_of_poverty_line}% of the federal poverty line for your household size.</p>`;
+      for (const r of data.results) {
+        html += `<div class="result">
+          <span class="pill ${pillClass(r.confidence)}">${r.confidence}</span>
+          <h3>${r.program}</h3>
+          <p>${r.reason}</p>
+          <p class="step"><strong>Next step:</strong> ${r.next_step}</p>
+          ${r.assumptions && r.assumptions.length ? `<p class="assume">Note: ${r.assumptions.join(" ")}</p>` : ""}
+        </div>`;
+      }
+      html += `</div>`;
+      out.innerHTML = html;
+      out.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function post(url, body, btn) {
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = "Checking…";
+      try {
+        const r = await fetch(API_BASE + url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        render(await r.json());
+      } catch (e) {
+        $("output").innerHTML = `<div class="card"><p>Couldn't reach the screening server. Make sure the app is running (<code>.\\run.ps1</code> or <code>uvicorn backend.app:app</code>) and open it at <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>.</p><p class="note">${e}</p></div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = label;
+      }
+    }
+
+    $("screen-btn").addEventListener("click", () => {
+      post("/api/screen", {
+        household_size: +$("household_size").value,
+        monthly_income: +$("monthly_income").value,
+        region: $("region").value,
+        num_children_under_5: +$("num_children_under_5").value,
+        num_children_under_19: +$("num_children_under_19").value,
+        is_pregnant: $("is_pregnant").checked,
+        has_member_over_60: $("has_member_over_60").checked,
+        has_member_with_disability: $("has_member_with_disability").checked,
+        heating_cost_burden: $("heating_cost_burden").checked,
+      }, $("screen-btn"));
+    });
+
+    $("screen-text-btn").addEventListener("click", () => {
+      post("/api/screen-text", { description: $("description").value }, $("screen-text-btn"));
+    });
+  </script>
+</body>
+</html>
