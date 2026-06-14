@@ -1,5 +1,7 @@
 # Public Benefits Navigator
 
+> One of seven projects in my portfolio: <https://sumitjindal1100-ui.github.io/>. This one is a FastAPI app, so it runs locally rather than on GitHub Pages. See **Run it** below.
+
 A screening tool that helps people find out which government benefits they likely
 qualify for — **SNAP, Medicaid, CHIP, WIC, LIHEAP, and the Earned Income Tax
 Credit** — and what to do next. Built with Claude for the parts Claude is good at,
